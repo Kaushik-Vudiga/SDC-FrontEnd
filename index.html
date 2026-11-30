@@ -7,6 +7,7 @@
   <meta name="theme-color" content="#f0ebff">
   <title>Olist Cancellation Intelligence</title>
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/research.css">
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -28,7 +29,7 @@
         <div class="nav-links">
           <a class="nav-link active" href="#home">Home</a>
           <a class="nav-link" href="#prediction">Prediction</a>
-          <a class="nav-link research-link" href="#research">Research Lab <span>Coming Soon</span></a>
+          <a class="nav-link research-link" href="#research">Research Lab</a>
           <a class="nav-link" href="#about">About</a>
         </div>
         <a class="button button-small button-primary" href="#prediction">Get Started <span aria-hidden="true">→</span></a>
@@ -200,10 +201,55 @@
 
     <section class="research-section section-pad" id="research" aria-labelledby="research-title">
       <div class="container">
-        <div class="section-heading reveal"><p class="section-kicker">Future Research</p><h2 id="research-title">Beyond Prediction</h2><p>Exploring the next generation of intelligent retail analytics.</p></div>
-        <div class="bento-grid">
-          <article class="bento-card reveal"><div class="bento-copy"><span class="coming-badge">Coming Soon</span><div class="bento-icon" aria-hidden="true">⌬</div><h3>Model Research Lab</h3><p>A dedicated workspace for data scientists to explore machine learning models, compare evaluation metrics, and investigate model performance.</p></div><div class="lab-preview" aria-hidden="true"><div class="lab-toolbar"><span></span><span></span><span></span></div><div class="lab-content"><div class="lab-line"><i></i><i></i><i></i><i></i><i></i></div><div class="lab-stats"><span></span><span></span><span></span></div></div></div></article>
-          <article class="bento-card reveal"><div class="bento-copy"><span class="coming-badge peach-badge">Coming Soon</span><div class="bento-icon peach-icon" aria-hidden="true">▦</div><h3>Intelligent Dataset Analyzer</h3><p>Upload transaction datasets, explore data quality, identify unusual patterns, and discover meaningful insights.</p></div><div class="data-preview" aria-hidden="true"><div class="data-row"><span></span><i></i><i></i><i></i></div><div class="data-row"><span></span><i></i><i></i><i></i></div><div class="data-row"><span></span><i></i><i></i><i></i></div><div class="data-row"><span></span><i></i><i></i><i></i></div></div></article>
+        <div class="section-heading"><p class="section-kicker">Research Lab</p><h2 id="research-title">Automated Cancellation Research Lab</h2><p>Audit cancellation data, compare rates, and generate a report from verified aggregates.</p></div>
+        <div class="lab-workspace">
+          <article class="workspace-card lab-panel">
+            <h3>Dataset and preview</h3>
+            <p>CSV data stays in this browser. Maximum 5 MB, 50,000 rows, and 100 columns. Use comma-separated UTF-8 with a header row.</p>
+            <label for="lab-file">Upload CSV</label><input id="lab-file" type="file" accept=".csv,text/csv">
+            <p id="lab-file-status" class="lab-status" role="status">Choose a CSV to get started.</p>
+            <div id="lab-inspection" hidden>
+              <div id="lab-preview" class="lab-table" tabindex="0" aria-label="First five rows"></div>
+              <details><summary>Missing values by column</summary><p>Blank or whitespace-only cells count as missing.</p><div id="lab-missing" class="lab-table" tabindex="0" aria-label="Missing values by column"></div></details>
+            </div>
+          </article>
+          <article class="workspace-card lab-panel">
+            <h3>Define cancellation status</h3>
+            <p>Map each observed value explicitly. Blank values and unmapped values are excluded from the rate denominator.</p>
+            <form id="lab-form">
+              <fieldset id="lab-fields" disabled>
+                <div class="lab-fields">
+                  <label>Analysis unit <select id="lab-unit"><option value="row">CSV row</option><option value="item">Order item per row</option><option value="order">Order per row</option></select></label>
+                  <label>Cancellation-status column <select id="lab-status-column" required></select></label>
+                  <label id="lab-id-field" hidden>Unique order ID column <select id="lab-id"></select></label>
+                  <label>Monthly grouping (optional) <select id="lab-date"></select></label>
+                  <label>Category grouping (optional) <select id="lab-category"></select></label>
+                </div>
+                <p>Monthly grouping accepts ISO dates (YYYY-MM-DD) or ISO timestamps.</p>
+                <div id="lab-mapping" class="lab-mapping"></div>
+                <button class="button button-primary" type="submit">Calculate statistics</button>
+              </fieldset>
+            </form>
+            <p id="lab-analysis-status" class="lab-status" role="status"></p>
+          </article>
+          <article class="workspace-card lab-panel" id="lab-results" hidden>
+            <h3>Cancellation statistics</h3>
+            <div id="lab-metrics" class="lab-metrics"></div>
+            <p id="lab-denominator"></p>
+            <div id="lab-groups"></div>
+            <button id="lab-charts" type="button" class="button button-secondary" hidden>Render QuickChart charts</button>
+            <p id="lab-chart-privacy" hidden>QuickChart receives only rates for groups with at least 10 known statuses and anonymous group labels. The tables remain available locally.</p>
+          </article>
+          <article class="workspace-card lab-panel" id="lab-report-panel">
+            <h3>Research report</h3>
+            <p id="lab-report-help">Calculate statistics to check report eligibility.</p>
+            <label for="lab-returns">Verified return count among the same known-status orders</label>
+            <input id="lab-returns" type="number" min="0" step="1" disabled>
+            <p>Only order, return, and cancellation counts are sent to the research API. Enter zero only if you verified that none of those orders were returned.</p>
+            <button id="lab-report" class="button button-primary" type="button" disabled>Generate Research Report</button>
+            <p id="lab-report-status" class="lab-status" role="status">No report generated.</p>
+            <div id="lab-report-output"></div>
+          </article>
         </div>
       </div>
     </section>
@@ -226,6 +272,7 @@
   </footer>
 
   <script src="js/main.js" defer></script>
+  <script type="module" src="js/research.mjs"></script>
   <script src="js/prediction.js" defer></script>
 </body>
 </html>
