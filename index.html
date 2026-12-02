@@ -7,6 +7,7 @@
   <meta name="theme-color" content="#f0ebff">
   <title>Olist Cancellation Intelligence</title>
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/prediction-history.css">
   <link rel="stylesheet" href="css/research.css">
 </head>
 <body>
@@ -140,8 +141,9 @@
 
               <div class="form-message" id="form-message" role="alert" hidden></div>
               <div class="form-actions">
-                <button class="button button-primary predict-button" id="predict-button" type="submit"><span class="button-label">Analyze cancellation risk</span><span class="spinner" aria-hidden="true"></span><span aria-hidden="true" class="button-arrow">→</span></button>
-                <button class="button button-ghost" id="reset-button" type="reset">Reset</button>
+                <button class="button button-primary predict-button" id="predict-button" type="submit"><span class="button-label">Analyse Cancellation Risk</span><span class="spinner" aria-hidden="true"></span><span aria-hidden="true" class="button-arrow">→</span></button>
+                <button class="button prediction-outline" type="reset"><span aria-hidden="true">↺</span> Reset</button>
+                <button class="button prediction-outline" id="open-prediction-history" type="button"><span aria-hidden="true">◷</span> View Prediction History</button>
               </div>
               <p class="privacy-note"><span aria-hidden="true">⌁</span> Details are sent only to the connected prediction API.</p>
             </form>
@@ -167,6 +169,7 @@
             </div>
 
             <div class="result-state result-success" id="result-success" hidden aria-live="polite">
+              <p id="history-save-warning" class="history-notice" role="status" hidden></p>
               <div class="result-topline"><span class="result-pill" id="result-pill">Prediction</span><span class="result-source">Live model output</span></div>
               <div class="prediction-summary">
                 <div class="result-symbol" id="result-symbol" aria-hidden="true">✓</div>
@@ -271,8 +274,33 @@
     <div class="container footer-bottom"><p>© 2026 Olist Cancellation Intelligence. Academic Machine Learning Project.</p><a href="https://olist-cancellation-api.onrender.com/docs" target="_blank" rel="noopener noreferrer">API Documentation <span aria-hidden="true">↗</span></a></div>
   </footer>
 
+  <dialog id="prediction-history-dialog" class="history-dialog" aria-labelledby="history-title">
+    <div class="history-heading"><h2 id="history-title">Prediction History</h2><form method="dialog"><button class="button prediction-outline" type="submit">Close</button></form></div>
+    <section id="history-list" aria-label="Saved predictions">
+      <form id="history-filters" class="history-filters">
+        <label>Search inputs <input name="search" type="search" maxlength="100" placeholder="City, state, date or hour"></label>
+        <label>From (UTC) <input name="date_from" type="date"></label>
+        <label>To (UTC) <input name="date_to" type="date"></label>
+        <label>Risk <select name="risk"><option value="">All levels</option><option value="low">Low</option><option value="moderate">Moderate</option><option value="high">High</option></select></label>
+        <button class="button prediction-outline" type="submit">Apply filters</button>
+      </form>
+      <div class="history-scroll" tabindex="0" aria-label="Prediction history table"><table id="history-table" hidden>
+        <thead><tr><th scope="col">ID</th><th scope="col">Predicted at (UTC)</th><th scope="col">Purchase date</th><th scope="col">City / State</th><th scope="col">Outcome</th><th scope="col">Probability</th><th scope="col">Risk</th><th scope="col">Details</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+      <nav class="history-pagination" aria-label="Prediction history pages" hidden>
+        <button class="button prediction-outline" id="history-previous" type="button">Previous</button><span id="history-page"></span><button class="button prediction-outline" id="history-next" type="button">Next</button>
+      </nav>
+    </section>
+    <section id="history-details" aria-labelledby="history-details-title" hidden>
+      <button class="button prediction-outline" id="history-back" type="button">Back to history</button>
+      <h3 id="history-details-title">Prediction details</h3><dl id="history-record"></dl>
+    </section>
+    <p id="history-status" role="status"></p>
+  </dialog>
   <script src="js/main.js" defer></script>
   <script type="module" src="js/research.mjs"></script>
   <script src="js/prediction.js" defer></script>
+  <script src="js/prediction-history.js" defer></script>
 </body>
 </html>

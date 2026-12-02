@@ -21,10 +21,12 @@ document.addEventListener("DOMContentLoaded", () => {
     city: document.getElementById("customer-city")
   };
   const predictButton = document.getElementById("predict-button");
-  const resetButton = document.getElementById("reset-button");
   const retryButton = document.getElementById("try-again-button");
   const formMessage = document.getElementById("form-message");
   const modelStatus = document.querySelector(".model-status");
+  const historyWarning = document.getElementById("history-save-warning");
+  let activePrediction;
+  let retryRequest;
   const states = {
     empty: document.getElementById("result-empty"),
     loading: document.getElementById("result-loading"),
@@ -103,9 +105,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const setLoading = (loading) => {
     predictButton.disabled = loading;
-    resetButton.disabled = loading;
     predictButton.classList.toggle("loading", loading);
-    predictButton.querySelector(".button-label").textContent = loading ? "Analyzing order" : "Analyze cancellation risk";
+    predictButton.querySelector(".button-label").textContent = loading ? "Analysing order" : "Analyse Cancellation Risk";
   };
 
   const getApiErrorMessage = (response, data) => {
@@ -159,7 +160,7 @@ document.addEventListener("DOMContentLoaded", () => {
     probabilityTrack.setAttribute("aria-valuetext", `${percent}% cancellation probability`);
     probabilityBar.style.width = "0%";
     showResultState("success");
-    requestAnimationFrame(() => { probabilityBar.style.width = `${percent}%`; });
+    probabilityBar.style.width = `${percent}%`;
   };
 
   const renderError = (message) => {
@@ -184,56 +185,102 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   const submitPrediction = async () => {
+    if (activePrediction) return;
     if (!validate()) {
       const firstInvalid = form.querySelector('[aria-invalid="true"]');
       if (firstInvalid) firstInvalid.focus();
       return;
     }
 
+    const body = buildRequestBody();
+    const session = typeof getPredictionSession === "function" && typeof crypto?.randomUUID === "function"
+      ? getPredictionSession() : null;
+    if (session) body.original_inputs = {
+      purchase_date: fields.date.value,
+      purchase_hour: fields.hour.value,
+      customer_state: fields.state.value,
+      customer_city: fields.city.value,
+    };
+    const payload = JSON.stringify(body);
+    if (session && retryRequest?.payload !== payload) retryRequest = { payload, id: crypto.randomUUID() };
+    const headers = { "Content-Type": "application/json", Accept: "application/json" };
+    if (session) {
+      headers["X-Prediction-Session"] = session;
+      headers["X-Prediction-Request"] = retryRequest.id;
+    }
+    historyWarning.hidden = true;
     setLoading(true);
     showResultState("loading");
     formMessage.hidden = true;
     const controller = new AbortController();
+    activePrediction = controller;
     const timeout = window.setTimeout(() => controller.abort(), PREDICTION_CONFIG.timeoutMs);
 
     try {
       const response = await fetch(PREDICTION_CONFIG.endpoint, {
         method: "POST",
-        headers: { "Content-Type": "application/json", "Accept": "application/json" },
-        body: JSON.stringify(buildRequestBody()),
+        headers,
+        body: payload,
         signal: controller.signal
       });
       let data;
       try { data = await response.json(); } catch { data = null; }
+      if (activePrediction !== controller) return;
       if (!response.ok) {
         console.error("Prediction API returned an HTTP error", { status: response.status, endpoint: PREDICTION_CONFIG.endpoint });
         throw new Error(getApiErrorMessage(response, data));
       }
       renderPrediction(normalizeResponse(data));
+      if (data.history?.saved === true) {
+        retryRequest = null;
+        document.dispatchEvent(new Event("prediction-saved"));
+      } else {
+        historyWarning.textContent = "Prediction completed, but could not be saved to history.";
+        historyWarning.hidden = false;
+      }
     } catch (error) {
+      if (activePrediction !== controller) return;
       console.error("Prediction request failed", { name: error.name, message: error.message, origin: location.origin });
       if (error.name === "AbortError") {
         renderError("The prediction request timed out after 90 seconds. The service may be waking up—please try again.");
       } else if (error.message === "UNEXPECTED_RESPONSE") {
         renderError("The service returned an unexpected response, so no prediction was displayed.");
       } else if (error instanceof TypeError) {
-        renderError(await diagnoseConnection());
+        const message = await diagnoseConnection();
+        if (activePrediction === controller) renderError(message);
       } else {
         renderError(error.message || "We could not complete the prediction request.");
       }
     } finally {
       window.clearTimeout(timeout);
-      setLoading(false);
+      if (activePrediction === controller) {
+        activePrediction = null;
+        setLoading(false);
+      }
     }
   };
 
   form.addEventListener("submit", (event) => { event.preventDefault(); submitPrediction(); });
   form.addEventListener("reset", () => {
-    window.setTimeout(() => {
-      Object.values(fields).forEach((input) => setFieldError(input, ""));
-      formMessage.hidden = true;
-      showResultState("empty");
-    }, 0);
+    const pending = activePrediction;
+    activePrediction = null;
+    pending?.abort();
+    retryRequest = null;
+    setLoading(false);
+    Object.values(fields).forEach((input) => setFieldError(input, ""));
+    formMessage.hidden = true;
+    formMessage.textContent = "";
+    historyWarning.hidden = true;
+    historyWarning.textContent = "";
+    states.success.classList.remove("low", "moderate", "high");
+    for (const id of ["result-status", "result-summary", "result-pill", "result-symbol", "probability-value", "result-error-message"]) {
+      document.getElementById(id).textContent = "";
+    }
+    const track = document.getElementById("probability-track");
+    track.setAttribute("aria-valuenow", "0");
+    track.removeAttribute("aria-valuetext");
+    document.getElementById("probability-bar").style.width = "0%";
+    showResultState("empty");
   });
   retryButton.addEventListener("click", submitPrediction);
   Object.values(fields).forEach((input) => {
