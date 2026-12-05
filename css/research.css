@@ -1,17 +1,18 @@
 /* Scoped styles for the CSV research workspace. */
+.audit-samples { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px; }
+.audit-sample { display: grid; gap: 4px; text-align: left; padding: 14px 16px; border: 1px solid var(--border); border-radius: 10px; background: var(--white); color: var(--text); cursor: pointer; }
+.audit-sample:hover, .audit-sample:focus-visible { border-color: var(--primary); background: var(--background); }
+.audit-sample strong { color: var(--primary-dark); }
+.audit-sample span { font-size: .85rem; }
+.audit-curves { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 20px; }
+.audit-curves canvas { display: block; width: 100%; height: auto; }
 .lab-workspace { display: grid; gap: 24px; }
 .lab-panel { min-width: 0; }
 .lab-panel h3 { margin: 0 0 8px; font-weight: 600; }
 .lab-panel p { margin: 8px 0 16px; }
 .lab-panel label { display: block; font-weight: 600; font-size: .9rem; }
-.lab-panel input, .lab-panel select { display: block; max-width: 100%; min-height: 42px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--white); color: var(--text); }
+.lab-panel input[type="file"] { display: block; max-width: 100%; min-height: 42px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--white); color: var(--text); }
 .lab-panel [hidden] { display: none; }
-.lab-panel fieldset { padding: 0; margin: 0; border: 0; min-width: 0; }
-.lab-panel fieldset:disabled { opacity: .65; }
-.lab-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr)); gap: 16px; }
-.lab-fields select { width: 100%; }
-.lab-mapping { margin: 12px 0; max-height: 300px; overflow: auto; }
-.lab-map-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(140px, 220px); gap: 12px; align-items: center; border-bottom: 1px solid var(--border); padding: 8px 4px; overflow-wrap: anywhere; }
 .lab-table { max-width: 100%; overflow: auto; margin: 12px 0 16px; }
 .lab-table table { border-collapse: collapse; width: 100%; font-size: .88rem; }
 .lab-table td, .lab-table th { text-align: left; vertical-align: top; padding: 8px 12px; border-bottom: 1px solid var(--border); max-width: 240px; overflow-wrap: anywhere; }
@@ -21,7 +22,3 @@
 .lab-metric strong { display: block; font-size: 1.35rem; color: var(--primary-dark); font-variant-numeric: tabular-nums; }
 .lab-panel details { margin: 12px 0; }
 .lab-panel summary { cursor: pointer; font-weight: 600; }
-.lab-status[data-error] { color: #973f39; }
-.lab-group { margin: 20px 0; }
-.lab-group h4, #lab-report-output h4 { margin: 16px 0 6px; }
-.lab-group img { width: min(100%, 700px); height: auto; }
