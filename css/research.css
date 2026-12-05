@@ -4,8 +4,8 @@
 .audit-sample:hover, .audit-sample:focus-visible { border-color: var(--primary); background: var(--background); }
 .audit-sample strong { color: var(--primary-dark); }
 .audit-sample span { font-size: .85rem; }
-.audit-curves { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 20px; }
-.audit-curves canvas { display: block; width: 100%; height: auto; }
+.pattern-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 20px; }
+.pattern-charts canvas { display: block; width: 100%; height: auto; }
 .lab-workspace { display: grid; gap: 24px; }
 .lab-panel { min-width: 0; }
 .lab-panel h3 { margin: 0 0 8px; font-weight: 600; }

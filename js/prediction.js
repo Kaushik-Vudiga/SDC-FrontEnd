@@ -38,9 +38,9 @@ document.addEventListener("DOMContentLoaded", () => {
     Object.entries(states).forEach(([name, element]) => {
       element.hidden = name !== stateName;
     });
-    modelStatus.lastChild.textContent = stateName === "success" ? " API connected" :
-      stateName === "loading" ? " Contacting API" :
-      stateName === "error" ? " API unavailable" : " API not checked";
+    modelStatus.lastChild.textContent = stateName === "success" ? "  Result received" :
+      stateName === "loading" ? " Request in progress" :
+      stateName === "error" ? " Request unsuccessful" : " Ready";
   };
 
   showResultState("empty");
@@ -83,7 +83,7 @@ document.addEventListener("DOMContentLoaded", () => {
     } else setFieldError(fields.city, "");
 
     formMessage.hidden = valid;
-    formMessage.textContent = valid ? "" : "Please review the highlighted fields before continuing.";
+    formMessage.textContent = valid ? "" : "Check the highlighted fields.";
     return valid;
   };
 
@@ -106,7 +106,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const setLoading = (loading) => {
     predictButton.disabled = loading;
     predictButton.classList.toggle("loading", loading);
-    predictButton.querySelector(".button-label").textContent = loading ? "Analysing order" : "Analyse Cancellation Risk";
+    predictButton.querySelector(".button-label").textContent = loading ? "Analysing your order…" : "Analyse Cancellation Risk";
   };
 
   const getApiErrorMessage = (response, data) => {
@@ -114,10 +114,10 @@ document.addEventListener("DOMContentLoaded", () => {
       const details = Array.isArray(data?.detail)
         ? data.detail.map((item) => item?.msg).filter((message) => typeof message === "string").join("; ")
         : "";
-      return details ? `The API rejected the order details: ${details}` : "The API rejected the order details (HTTP 422). Check the fields and try again.";
+      return details ? `The prediction service rejected the order details: ${details}` : "The prediction service rejected the order details (HTTP 422). Check the fields and try again.";
     }
-    if (response.status === 404) return "The prediction endpoint was not found (HTTP 404). Check the API deployment.";
-    if (response.status === 503) return "The prediction service is temporarily unavailable (HTTP 503). Please try again shortly.";
+    if (response.status === 404) return "The prediction service could not be found (HTTP 404).";
+    if (response.status === 503) return "The prediction service is temporarily unavailable (HTTP 503). Try again shortly.";
     if (response.status >= 500) return `The prediction service reported a server error (HTTP ${response.status}). Please try again later.`;
     return `The prediction request failed (HTTP ${response.status}). Please try again.`;
   };
@@ -152,7 +152,7 @@ document.addEventListener("DOMContentLoaded", () => {
     states.success.classList.remove("low", "moderate", "high");
     states.success.classList.add(riskLevel);
     status.textContent = result.status;
-    summary.textContent = result.canceled ? "The model predicts this order will be canceled." : "The model predicts this order will not be canceled.";
+    summary.textContent = result.canceled ? "The model predicts cancellation." : "The model predicts no cancellation.";
     pill.textContent = labels[riskLevel];
     symbol.textContent = result.canceled ? "!" : "✓";
     probabilityValue.textContent = `${percent}%`;
@@ -171,16 +171,16 @@ document.addEventListener("DOMContentLoaded", () => {
   // A no-cors health probe can show that the host is reachable, but its opaque
   // response cannot prove that the prediction endpoint succeeded.
   const diagnoseConnection = async () => {
-    if (!navigator.onLine) return "Your browser appears to be offline. Reconnect and try again.";
+    if (!navigator.onLine) return "You appear to be offline. Reconnect and try again.";
     try {
       await fetch(PREDICTION_CONFIG.healthEndpoint, {
         mode: "no-cors",
         signal: AbortSignal.timeout(8000)
       });
-      return "The API host is reachable, but the browser could not access the prediction response. This is likely a CORS restriction. Ask the API owner to allow this page's origin and the JSON POST preflight.";
+      return "The browser could not read the response from the prediction service. If this persists, contact the project maintainer.";
     } catch (probeError) {
       console.warn("Prediction API health probe failed", { name: probeError.name, origin: location.origin });
-      return "Could not connect to the prediction service. Check your internet connection and try again later.";
+      return "Could not reach the prediction service. Check your connection and try again.";
     }
   };
 
@@ -235,16 +235,16 @@ document.addEventListener("DOMContentLoaded", () => {
         retryRequest = null;
         document.dispatchEvent(new Event("prediction-saved"));
       } else {
-        historyWarning.textContent = "Prediction completed, but could not be saved to history.";
+        historyWarning.textContent = "The prediction is available, but could not be saved to Prediction History.";
         historyWarning.hidden = false;
       }
     } catch (error) {
       if (activePrediction !== controller) return;
-      console.error("Prediction request failed", { name: error.name, message: error.message, origin: location.origin });
+      console.error("Prediction request failed", { name: error.name });
       if (error.name === "AbortError") {
-        renderError("The prediction request timed out after 90 seconds. The service may be waking up—please try again.");
+        renderError("The prediction request timed out after 90 seconds. Try again.");
       } else if (error.message === "UNEXPECTED_RESPONSE") {
-        renderError("The service returned an unexpected response, so no prediction was displayed.");
+        renderError("The prediction service returned an unreadable result. Try again.");
       } else if (error instanceof TypeError) {
         const message = await diagnoseConnection();
         if (activePrediction === controller) renderError(message);

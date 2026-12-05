@@ -34,11 +34,12 @@ document.addEventListener("DOMContentLoaded", () => {
   let selectedFilters = new URLSearchParams();
   let active;
   let detailTrigger;
+  let listStatus = "";
 
   const formatDate = value => {
     const date = new Date(value);
     return Number.isFinite(+date)
-      ? new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }).format(date)
+      ? new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "medium", timeZone: "UTC" }).format(date)
       : "Unavailable";
   };
   const percent = value => Number.isFinite(value) ? (value * 100).toFixed(2).replace(/\.?0+$/, "") + "%" : "Unavailable";
@@ -49,16 +50,16 @@ document.addEventListener("DOMContentLoaded", () => {
     const controller = new AbortController();
     active = controller;
     const timeout = setTimeout(() => controller.abort("timeout"), PREDICTION_CONFIG.timeoutMs);
-    status.textContent = "Loading prediction history…";
+    status.textContent = "Loading Prediction History…";
     try {
       const response = await fetch(API_BASE_URL + path, {
         headers: { "X-Prediction-Session": getPredictionSession(), Accept: "application/json" },
         signal: controller.signal, cache: "no-store",
       });
       if (!response.ok) {
-        const message = response.status === 422 ? "Check the search and date filters."
-          : response.status === 404 ? "Prediction history or this record is unavailable."
-          : "Prediction history is temporarily unavailable.";
+        const message = response.status === 422 ? "Check your search and filters."
+          : response.status === 404 ? "Could not find the requested Prediction History data."
+          : "Prediction History is temporarily unavailable. Try again.";
         throw new Error(message);
       }
       const data = await response.json();
@@ -66,8 +67,8 @@ document.addEventListener("DOMContentLoaded", () => {
       render(data);
     } catch (error) {
       if (active === controller && dialog.open) {
-        status.textContent = controller.signal.reason === "timeout" ? "Prediction history timed out."
-          : error instanceof TypeError ? "Could not connect to prediction history." : error.message;
+        status.textContent = controller.signal.reason === "timeout" ? "Prediction History took too long to load. Try again."
+          : error instanceof TypeError ? "Could not reach Prediction History. Check your connection and try again." : error.message;
       }
     } finally {
       clearTimeout(timeout);
@@ -83,7 +84,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const params = new URLSearchParams(selectedFilters);
     params.set("page", String(page));
     request("/prediction-history?" + params, data => {
-      if (!Array.isArray(data?.items) || !Number.isInteger(data.total)) throw new Error("Unexpected history response.");
+      if (!Array.isArray(data?.items) || !Number.isInteger(data.total)) throw new Error("Prediction History returned an unreadable result.");
       for (const item of data.items) {
         const input = item.input_features;
         const row = body.insertRow();
@@ -95,7 +96,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const button = document.createElement("button");
         button.type = "button";
         button.className = "button prediction-outline";
-        button.textContent = "View Details";
+        button.textContent = "View details";
         button.setAttribute("aria-label", "View details for prediction " + item.id);
         button.addEventListener("click", () => {
           detailTrigger = button;
@@ -109,8 +110,9 @@ document.addEventListener("DOMContentLoaded", () => {
       previous.disabled = page <= 1;
       next.disabled = page >= lastPage;
       byId("history-page").textContent = "Page " + page + " of " + lastPage;
-      status.textContent = data.total ? data.total + " matching of " + data.total_all + " saved predictions."
-        : data.total_all ? "No predictions match these filters." : "No saved predictions yet.";
+      listStatus = data.total ? "Showing " + data.total + " of " + data.total_all + " in Prediction History."
+        : data.total_all ? "No predictions in Prediction History match these filters." : "Prediction History is empty.";
+      status.textContent = listStatus;
     });
   }
 
@@ -127,7 +129,7 @@ document.addEventListener("DOMContentLoaded", () => {
         "Customer state": input.customer_state, "Customer city": input.customer_city,
         "Outcome": record.status, "Cancellation probability": percent(record.cancellation_probability),
         "Risk level": risk(record.risk_level), "Model version": record.model_version,
-        "Prediction date and time (UTC)": formatDate(record.created_at),
+        "Predicted at (UTC)": formatDate(record.created_at),
       })) {
         const term = document.createElement("dt");
         const description = document.createElement("dd");
@@ -146,7 +148,7 @@ document.addEventListener("DOMContentLoaded", () => {
     active = null;
     details.hidden = true;
     list.hidden = false;
-    status.textContent = "";
+    status.textContent = listStatus;
     (detailTrigger || filters.querySelector("input")).focus();
   });
   filters.addEventListener("submit", event => {
